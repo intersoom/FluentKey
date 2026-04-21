@@ -31,22 +31,37 @@ final class CorrectionCoordinator {
     }
 
     func trigger() {
+        NSLog("[FluentKey] trigger()")
         // Debounce duplicate hotkey presses within 200ms.
-        if Date().timeIntervalSince(lastTrigger) < 0.2 { return }
+        if Date().timeIntervalSince(lastTrigger) < 0.2 {
+            NSLog("[FluentKey] debounced")
+            return
+        }
         lastTrigger = Date()
 
         currentTask?.cancel()
         currentTask = Task { [weak self] in await self?.run() }
     }
 
+    private var didNotifyMissingPermission = false
+
     private func run() async {
+        NSLog("[FluentKey] run() granted=\(AccessibilityPermission.isGranted)")
         guard AccessibilityPermission.isGranted else {
-            AccessibilityPermission.prompt()
-            AccessibilityPermission.openSystemSettings()
+            if !didNotifyMissingPermission {
+                didNotifyMissingPermission = true
+                showHUD(
+                    "FluentKey needs Accessibility permission to read and replace selected text. "
+                    + "Open System Settings → Privacy & Security → Accessibility, enable FluentKey, "
+                    + "then quit and relaunch the app."
+                )
+            }
             return
         }
+        didNotifyMissingPermission = false
 
         guard let apiKey = try? secureStore.string(for: apiKeyKey), !apiKey.isEmpty else {
+            NSLog("[FluentKey] no api key, opening settings")
             openSettings()
             return
         }
@@ -54,7 +69,9 @@ final class CorrectionCoordinator {
         let text: String
         do {
             text = try await selectionReader.readSelection()
+            NSLog("[FluentKey] selection read: \(text.count) chars")
         } catch {
+            NSLog("[FluentKey] selection read failed: \(error)")
             showHUD("Select text first")
             return
         }

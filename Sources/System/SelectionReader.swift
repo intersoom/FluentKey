@@ -24,6 +24,7 @@ final class SelectionReader: SelectionReading {
     func readSelection() async throws -> String {
         let snapshot = PasteboardSnapshot.take(from: pasteboard)
         let startCount = pasteboard.changeCount
+        NSLog("[FluentKey] SelectionReader start, changeCount=\(startCount)")
         defer { snapshot.restore(to: pasteboard) }
 
         await keyboard.simulateCommand(.copy)
@@ -33,10 +34,12 @@ final class SelectionReader: SelectionReading {
             if pasteboard.changeCount != startCount,
                let str = pasteboard.string(forType: .string),
                !str.isEmpty {
+                NSLog("[FluentKey] SelectionReader got changeCount=\(pasteboard.changeCount) len=\(str.count)")
                 return str
             }
             try? await Task.sleep(nanoseconds: UInt64(pollInterval * 1_000_000_000))
         }
+        NSLog("[FluentKey] SelectionReader timeout, changeCount=\(pasteboard.changeCount)")
         throw SelectionError.nothingSelected
     }
 }
