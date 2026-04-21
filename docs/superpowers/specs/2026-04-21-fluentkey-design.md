@@ -223,8 +223,9 @@ Layout:
 - **API Key** field (masked), Save stores in Keychain; a `Test` button
   sends a 1-token request and reports success or the exact error.
 - **Model** picker: `gpt-4o-mini` (default), `gpt-4o`.
-- **Hotkey** recorder: captures the desired shortcut; stored in
-  UserDefaults.
+- **Hotkey**: v1 displays the current binding (default `⌃⌥C`) as read-only
+  text; a key-capture recorder UI is deferred to v1.1. Advanced users can
+  edit the binding in UserDefaults directly in the interim.
 - **Launch at login** toggle (`SMAppService.mainApp`).
 
 ## Error Handling
