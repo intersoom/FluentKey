@@ -32,7 +32,7 @@ correction in a floating popup, and confirms the replacement.
 ## User Flow
 
 1. User drags to select a sentence in any app.
-2. User presses the global hotkey (default `⌘⇧C`, configurable).
+2. User presses the global hotkey (default `⌃⌥C`, configurable).
 3. FluentKey reads the selection by simulating `⌘C` against a backed-up
    pasteboard, detects the language, and calls OpenAI for a correction.
 4. A floating panel appears near the cursor showing original, corrected,
@@ -242,9 +242,13 @@ Layout:
 | `⌘V` simulation fails (focus lost) | Leave corrected text on pasteboard; toast: "Copied to clipboard". |
 | Duplicate hotkey press mid-request | Cancel in-flight request, debounce 200 ms, start anew. |
 
-**Clipboard preservation invariant:** every code path that backs up
-the pasteboard restores it exactly once on exit. Use `defer` in the
-top-level flow to enforce this.
+**Clipboard invariant:** the pasteboard ends every flow in a
+deterministic state — either (a) restored to the user's original
+contents after a successful replace or a cancel, or (b) left holding
+the corrected text when `⌘V` simulation fails, in which case the user
+is notified with "Copied to clipboard". No other outcomes are allowed.
+Enforce (a) with `defer` at the top-level flow; (b) is reached only
+from the explicit paste-failure branch.
 
 ## Testing Strategy
 
