@@ -35,15 +35,26 @@ struct CorrectionPanel: View {
         content
             .frame(width: 460)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.regularMaterial)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(.ultraThinMaterial)
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.10), .clear],
+                        startPoint: .top,
+                        endPoint: .center
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.06), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
             )
-            .shadow(color: .black.opacity(0.22), radius: 22, x: 0, y: 10)
-            .padding(8)
+            // compositingGroup() makes the shadow follow the rounded shape
+            // instead of leaking from the bounding box.
+            .compositingGroup()
+            .shadow(color: .black.opacity(0.30), radius: 28, x: 0, y: 12)
+            .padding(20)
     }
 
     @ViewBuilder
@@ -76,7 +87,8 @@ struct CorrectionPanel: View {
             ModeBadge(mode: result.mode)
 
             DiffTextView(
-                tokens: DiffBuilder.tokens(original: result.original, corrected: result.corrected)
+                tokens: DiffBuilder.tokens(original: result.original, corrected: result.corrected),
+                tint: result.mode.tint
             )
             .textSelection(.enabled)
 
@@ -125,6 +137,16 @@ struct CorrectionPanel: View {
     }
 }
 
+private extension CorrectionMode {
+    /// Color used by the mode badge and the inserted-token highlight.
+    var tint: Color {
+        switch self {
+        case .polish:    return Color(red: 0.42, green: 0.55, blue: 0.92)  // cool lavender
+        case .translate: return Color(red: 0.20, green: 0.66, blue: 0.62)  // teal
+        }
+    }
+}
+
 private struct ModeBadge: View {
     let mode: CorrectionMode
 
@@ -138,17 +160,21 @@ private struct ModeBadge: View {
                 .font(.system(size: 10, weight: .semibold))
                 .tracking(0.8)
         }
-        .foregroundStyle(Color.accentColor)
-        .padding(.horizontal, 8)
+        .foregroundStyle(mode.tint)
+        .padding(.horizontal, 9)
         .padding(.vertical, 4)
         .background(
-            Capsule().fill(Color.accentColor.opacity(0.12))
+            Capsule().fill(mode.tint.opacity(0.14))
+        )
+        .overlay(
+            Capsule().strokeBorder(mode.tint.opacity(0.18), lineWidth: 0.5)
         )
     }
 }
 
 private struct DiffTextView: View {
     let tokens: [DiffToken]
+    let tint: Color
 
     var body: some View {
         tokens.reduce(Text("")) { acc, token in
@@ -157,12 +183,12 @@ private struct DiffTextView: View {
                 return acc + Text(s).foregroundColor(.primary)
             case .inserted(let s):
                 return acc + Text(s)
-                    .foregroundColor(Color(nsColor: .systemGreen))
+                    .foregroundColor(tint)
                     .fontWeight(.semibold)
             case .removed(let s):
                 return acc + Text(s)
-                    .strikethrough()
-                    .foregroundColor(.secondary)
+                    .strikethrough(true, color: .secondary.opacity(0.5))
+                    .foregroundColor(.secondary.opacity(0.55))
             }
         }
         .font(.system(size: 14))

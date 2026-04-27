@@ -14,6 +14,8 @@ final class CorrectionPanelController {
 
         let hosting = NSHostingController(rootView: CorrectionPanel(viewModel: viewModel))
         hosting.view.wantsLayer = true
+        hosting.view.layer?.backgroundColor = NSColor.clear.cgColor
+        hosting.view.layer?.isOpaque = false
 
         let panel = KeyablePanel(
             contentRect: .zero,
