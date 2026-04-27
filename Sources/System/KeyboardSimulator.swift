@@ -18,12 +18,14 @@ final class KeyboardSimulator: KeyboardSimulating {
             case .paste: return CGKeyCode(kVK_ANSI_V)
             }
         }()
-        let source = CGEventSource(stateID: .combinedSessionState)
+        // Use a private state so our synthetic flags aren't OR'd with the
+        // physical modifiers the user may still be holding from the hotkey.
+        let source = CGEventSource(stateID: .privateState)
         let down = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true)
         let up   = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
         down?.flags = .maskCommand
         up?.flags = .maskCommand
-        down?.post(tap: .cghidEventTap)
-        up?.post(tap: .cghidEventTap)
+        down?.post(tap: .cgSessionEventTap)
+        up?.post(tap: .cgSessionEventTap)
     }
 }

@@ -81,17 +81,33 @@ final class OpenAICorrectionService: CorrectionService {
         switch mode {
         case .polish:
             return """
-            You are an English writing assistant. Rewrite the given text in fluent, \
-            natural, native-sounding English. Keep the original meaning and tone. \
-            Preserve the register (casual stays casual, formal stays formal). \
-            Return ONLY the corrected sentence. No explanations, no quotes.
+            You are editing a casual chat message (Slack, iMessage, Discord). \
+            Rewrite the text in fluent, natural English the way a native speaker \
+            would actually type it in a quick chat to a coworker or friend.
+
+            Honor the original chat register:
+            - Keep it casual. Use contractions (i'm, you're, gonna, wanna).
+            - If the original is lowercase, keep it lowercase. Don't capitalize \
+              "i" or sentence starts unless the user already did.
+            - If the original has no terminal period, don't add one.
+            - Don't formalize. "could you please review this" stays close to \
+              "could you take a look", not "Would you mind reviewing this?"
+            - Keep the length and meaning. Don't add ideas or pleasantries.
+            - Fix only what's clearly wrong: grammar, missing words, awkward \
+              phrasing, wrong word choice.
+
+            Return ONLY the rewritten message. No explanations, no quotes.
 
             Text: \(text)
             """
         case .translate:
             return """
-            Translate the following Korean text into fluent, natural English as a \
-            native speaker would write it. Preserve the tone and register. \
+            Translate the following Korean text into fluent English the way a \
+            native speaker would type it in a casual chat (Slack, iMessage). \
+            Match the source register: if the Korean is casual, the English \
+            should be casual too — lowercase is fine, contractions preferred, \
+            don't add a terminal period if it feels stiff.
+
             Return ONLY the English translation. No explanations, no quotes.
 
             Text: \(text)

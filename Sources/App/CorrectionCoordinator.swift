@@ -66,16 +66,17 @@ final class CorrectionCoordinator {
             return
         }
 
-        let text: String
+        let info: SelectionInfo
         do {
-            text = try await selectionReader.readSelection()
-            NSLog("[FluentKey] selection read: \(text.count) chars")
+            info = try await selectionReader.readSelection()
+            NSLog("[FluentKey] selection read: \(info.text.count) chars")
         } catch {
             NSLog("[FluentKey] selection read failed: \(error)")
             showHUD("Select text first")
             return
         }
 
+        let text = info.text
         let mode: CorrectionMode = LanguageDetector.detect(text) == .korean ? .translate : .polish
         let service = OpenAICorrectionService(apiKey: apiKey, model: preferences.model)
 
@@ -96,7 +97,7 @@ final class CorrectionCoordinator {
             }
         )
 
-        panelController.show(viewModel: viewModel)
+        panelController.show(viewModel: viewModel, anchor: info.rect)
 
         do {
             let result = try await service.correct(text, mode: mode)
