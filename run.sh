@@ -17,9 +17,18 @@ sleep 0.3
 rm -rf "$DEST_APP"
 cp -R "$SRC_APP" "$DEST_APP"
 
-# Preserve Xcode's original signature — re-signing with ad-hoc changes the
-# CDHash, which invalidates TCC entries (Accessibility grants) on every
-# rebuild. Trust Xcode's signing as-is.
+# Re-sign with the stable self-signed identity from scripts/setup-signing.sh
+# when available. TCC keys Accessibility grants by certificate identity, so a
+# stable cert across builds keeps the grant alive. Falls back to whatever
+# Xcode produced when the identity isn't installed.
+SIGNING_IDENTITY="FluentKey Dev"
+if security find-certificate -c "$SIGNING_IDENTITY" "$HOME/Library/Keychains/login.keychain-db" >/dev/null 2>&1; then
+  codesign --force --sign "$SIGNING_IDENTITY" --deep "$DEST_APP" >/dev/null 2>&1 \
+    && echo "✓ Signed with '$SIGNING_IDENTITY' — Accessibility grant should persist."
+else
+  echo "⚠︎  No stable signing identity found. Run ./scripts/setup-signing.sh once"
+  echo "    to stop having to re-grant Accessibility permission on every rebuild."
+fi
 
 open "$DEST_APP"
 echo "Launched: $DEST_APP"
