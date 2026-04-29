@@ -63,8 +63,8 @@
 
     <!-- Top sheen of the glyph — glossy 3D highlight. -->
     <linearGradient id="glyphSheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
-      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
 
     <!-- Bottom shade of the glyph — settles it onto surface. -->
@@ -143,18 +143,19 @@
     <!-- 2a. Ambient violet wash at top-left. -->
     <rect x="100" y="100" width="824" height="824" fill="url(#ambientWash)"/>
 
-    <!-- 2b. Glyph — bold gradient mark with sheen + bevel + shadow. -->
-    <g filter="url(#glyphShadow)">
+    <!-- 2b. Glyph — bold gradient mark with sheen + bevel + shadow.    -->
+    <!--     Translated down + left a touch to balance optical center.  -->
+    <g filter="url(#glyphShadow)" transform="translate(-20, 30)">
       <use href="#glyph" fill="url(#glyphGradient)"/>
       <!-- 3D bevel: bottom shade. -->
       <use href="#glyph" fill="url(#glyphBottomShade)"/>
       <!-- 3D bevel: top sheen. -->
       <use href="#glyph" fill="url(#glyphSheen)"/>
-      <!-- Specular highlight along the long arm's leading edge. -->
-      <ellipse cx="640" cy="445" rx="155" ry="14" fill="#FFFFFF" opacity="0.50"
-               transform="rotate(-50 640 445)" filter="url(#softBlur)"/>
+      <!-- Soft specular highlight along the long arm's leading edge. -->
+      <ellipse cx="640" cy="450" rx="120" ry="9" fill="#FFFFFF" opacity="0.32"
+               transform="rotate(-50 640 450)" filter="url(#softBlur)"/>
       <!-- Soft highlight cap on the long-arm tip. -->
-      <ellipse cx="848" cy="295" rx="22" ry="14" fill="#FFFFFF" opacity="0.55" filter="url(#softBlur)"/>
+      <ellipse cx="848" cy="295" rx="20" ry="11" fill="#FFFFFF" opacity="0.42" filter="url(#softBlur)"/>
     </g>
 
     <!-- 2c. Top gloss (signature macOS/iOS sheen). -->
