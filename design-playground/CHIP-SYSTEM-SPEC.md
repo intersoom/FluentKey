@@ -128,6 +128,14 @@ the main stream's EOS, hold the chips invisible until main EOS, then
 fade them in over **120ms ease-out** so the user doesn't see chips
 appear before the corrected text settles.
 
+**Re-streaming behavior** (preset or mode change on a ready result):
+chip row hides immediately when the user picks a different preset.
+A fresh F2 aux call fires alongside the new main stream — categories
+can flip with the rewrite (concise might drop "redundancy"; formal
+might surface "register"). New chips fade in on the new stream's EOS
+following the same "later of two" rule. See §7 item 4 for the full
+state machine.
+
 **Reduced motion**: chip fade-in is instant.
 
 **Click behavior**: clicking a chip opens the Mistake Log window with
@@ -141,11 +149,25 @@ row is **collapsed entirely** (no empty space reserved). This is one
 of the few places we allow vertical reflow because it's a one-time
 event per correction, not mid-stream.
 
-**F2 timing failure**: if F2 errors or times out (300ms after main
-EOS), the chip row stays collapsed. We **do not** show a "categories
-unavailable" placeholder — it would feel like a degradation each
-time, and F1 (explanation) is the primary aux call, not F2. Telemetry
-counter `f2AuxFailures` tracked in v2.0.
+**F2 timing failure**: if F2 errors, or if F2 has not delivered a
+result within **300ms after main EOS**, the chip row stays collapsed.
+Two distinct timeouts apply and are intentionally separate:
+
+- **F2 wall-clock timeout** (PRD §8.2 v0.3.1): ~50% of the main
+  request's wall-clock timeout (e.g. main 20s → F2 10s). Bounds the
+  HTTP request itself; controlled by the engineer/network layer.
+- **Panel visual deadline** (this spec): 300ms after main EOS. Even
+  if F2 is technically still in flight under the wall-clock budget,
+  any result arriving later than this is **dropped from the panel**.
+  Reason: by 300ms post-EOS the user has already started reading the
+  corrected text, and a late chip animating in is more distracting
+  than missing chips. The result may still complete and be persisted
+  to the Mistake Log row (engineer call), but the panel UI ignores it.
+
+We **do not** show a "categories unavailable" placeholder — it would
+feel like a degradation each time, and F1 (explanation) is the
+primary aux call, not F2. Telemetry counter `f2AuxFailures` covers
+both wall-clock failures and visual-deadline drops in v2.0.
 
 ### F3 Mistake Log detail pane
 
@@ -282,20 +304,50 @@ implementation.
 
 ## 7. Open items (designer ↔ engineer)
 
-These need a short sync, not a full alignment session. PRD §10.8
-permits this scope-limited check-in.
+These needed a short sync, not a full alignment session. PRD §10.8
+permitted this scope-limited check-in. **Resolved 2026-04-29.**
 
 1. **Chip render timing relative to F1+F2 stream EOS** (PRD §10.8):
    §3 above specifies "F2 EOS or 120ms after main stream EOS,
-   whichever is later." Engineer to confirm this is implementable
-   without race conditions in the current `CorrectionCoordinator`
-   model.
+   whichever is later." **Resolved 2026-04-29 — engineer confirmed
+   implementable, no race condition.** Pattern: `async let main` +
+   `async let categories` in `CorrectionCoordinator.runCorrection`;
+   the "later of two" semantic is naturally enforced by `await`
+   ordering (`await main; await categories`). No sub-coordinator
+   required. State machine extends `case ready(CorrectionResult,
+   categories: [Category]?)` where:
+   - `nil` = F2 still pending (chip row hidden)
+   - `[]` = F2 returned empty / timed out / failed (chip row
+     collapsed, no placeholder)
+   - `[c1, c2, …]` = F2 returned categories (chip row fade-in)
+
+   The 120ms ease-out fade is a **View-side** concern
+   (`.transition(.opacity)` + `withAnimation(.easeOut(duration:
+   0.12))`), not ViewModel state.
 2. **F2 schema field name** for category confidence (used by panel's
-   max-2 cutoff): TBD by engineer in F2 backend implementation.
-   Designer assumes `confidence: 0.0–1.0` per category.
+   max-2 cutoff): **Resolved 2026-04-29** — `confidence: 0.0–1.0`
+   confirmed. Sort order:
+   1. Primary: `confidence` desc.
+   2. **Tie-break: array order** (LLM response order ≈ LLM-internal
+      ranking). Deterministic when LLM returns equal confidences.
 3. **Modifier-click "open in new window"**: deferred to F3 spec but
    flagged here so engineer is aware the chip click handler may
    evolve to take a modifier flag.
+4. **Re-fetch F2 on preset change?** **Resolved 2026-04-29 (yes,
+   re-fetch).** Reason: preset rewrites the corrected text, which can
+   flip category membership (e.g. `concise` may drop a redundancy
+   that was present in `casual`; `formal` may surface `register` that
+   `casual` didn't). Behavior:
+   - On preset change, panel state transitions to `.restreaming` and
+     `categories` is reset to `nil` immediately (chip row hides per
+     §3 streaming behavior).
+   - A fresh F2 aux call fires alongside the new main stream, same
+     parallel pattern as the initial correction.
+   - On EOS of new stream + new F2, chip row fades in with the new
+     category set.
+   - Mode change (Polish ↔ Translate) also re-fetches; in Translate
+     mode chips are not rendered at all (out of scope).
+   - Tracked as PRD task #21; this resolution closes it.
 
 ---
 

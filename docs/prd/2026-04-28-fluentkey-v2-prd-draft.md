@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Soomin |
-| **Status** | Draft (v0.3.1 — patch: WAL crash-path note + F2 timeout policy) |
+| **Status** | Draft (v0.3.4 — patch: Settings + Onboarding spec x-ref) |
 | **Last updated** | 2026-04-29 |
 | **Target release** | v2.0 — "FluentKey for Learning" |
 | **Related docs** | [v1 PRD](./2026-04-21-fluentkey-prd.md) |
@@ -166,10 +166,19 @@ Every correction is auto-tagged with up to 6 categories:
 - `redundancy` (wordy, repetitive)
 - `translation-artifact` (Korean→English specific)
 
-**UI:** at most 2 categories shown on the panel as a small
-dot-separated row below the diff (e.g. `grammar · word-choice`).
-Clicking a chip deep-links into the Mistake Log filtered by that
-category. The full set is stored on the correction record.
+**UI:** at most 2 categories shown on the panel as a small chip row
+below the diff, max 2, dot-separated (`·`). Clicking a chip deep-links
+into the Mistake Log filtered by that category. The full set is stored
+on the correction record. See `design-playground/CHIP-SYSTEM-SPEC.md`
+for chip tokens, surface placement, timing, and a11y.
+
+**Re-fetch on preset / mode change:** when the user re-runs the
+correction with a different preset or mode (re-streaming), F2 fires a
+fresh categorization call. Reason: rewrites can shift the category
+mix (e.g. `concise` removes a `redundancy` issue, `formal` introduces
+`register`). Stale chips would mislead. Stream lifecycle gates the
+chip row identically to F1 markers — see chip-spec §3 and
+`F1-EXPLANATION-TOOLTIP-SPEC.md` §5 for the unified invariant.
 
 **Implementation: parallel aux call.** The main correction stays a
 plain string with streaming (Phase 1's UX preserved). At trigger
@@ -205,6 +214,8 @@ id, timestamp, and a cached F1 explanation when generated.
   - Detail pane (right or below): original / corrected / diff /
     categories / explanation (cached F1) / source-app / timestamp /
     "see this pattern again" action
+  - See `design-playground/MISTAKE-LOG-SPEC.md` for layout, states,
+    and interaction model.
 - **Search:** mixed Korean / English content + recall-style fuzzy
   matching needed. Substring search insufficient. Search design is a
   follow-on task — v2.0 ships with a basic indexed search and
@@ -403,6 +414,12 @@ on user click on a diff token. Schema (strict, all keys `required`,
 ```
 Result is cached on the parent `corrections` row (`explanation_json`).
 
+F1 lazy fetch follows the same failure-mode philosophy as F2:
+scoped, silent, retriable, no scary UI. F1 wall-clock timeout is set
+independently from main, at the same fraction (~50 % of main; e.g.
+main 20 s → F1 ~8 s). See `F1-EXPLANATION-TOOLTIP-SPEC.md` §6 for the
+parity contract.
+
 **F2 categorization (parallel aux call):** fired in parallel with the
 primary correction at trigger time. Same structured-output endpoint,
 short prompt, output schema:
@@ -432,12 +449,28 @@ this shape.
   is discarded.
 - *Both fail:* panel enters `failed` state.
 - *Main succeeds, F2 still in-flight at EOS:* main correction renders;
-  chip row fades in when F2 completes. Fade-in timing is a §10.8
-  alignment-session decision.
+  chip row fades in when F2 completes, **bounded by a panel visual
+  deadline of 300 ms post-EOS** (chip-spec §3). Late results past the
+  deadline are dropped from the panel UI but may still persist to the
+  Mistake Log row. Fade-in animation timing is a §10.8 designer
+  decision (visual feel only — the deadline itself is sealed).
 - *F2 timeout:* set independently from main, at ~50 % of main's
-  timeout (e.g. main 20 s → F2 10 s). Prevents the chip row from
-  hanging indefinitely if F2 stalls after main returns. Treated as
-  "F2 only fails" above when the timer fires.
+  wall-clock timeout (e.g. main 20 s → F2 10 s). Prevents the chip
+  row from hanging indefinitely if F2 stalls after main returns.
+  Treated as "F2 only fails" above when the timer fires.
+
+The two F2 deadlines are intentionally separate: the wall-clock
+timeout bounds the HTTP request; the panel visual deadline bounds
+when chips can still appear without disrupting the user's reading.
+
+**Re-fetch on preset / mode change:** F2 re-fires alongside the main
+correction when the user changes preset or mode mid-result. Stream
+lifecycle gates F2 the same as F1 markers — see §6 F2 and chip-spec
+§3 for the unified invariant.
+
+On F2 re-fetch, the prior `correction_categories` rows for the
+`correction_id` are deleted and replaced atomically within the same
+write transaction; the parent `corrections` row is unchanged.
 
 ### 8.3 Multi-provider strategy
 
@@ -478,12 +511,20 @@ F7, F8).
 - F1 is standalone — works without F3 (no caching, just no-op on
   storage).
 
+See `design-playground/SETTINGS-SPEC.md` for the Settings window
+layout, the "Logging" / "Learning features" grouping, the per-feature
+disabled-state copy, and the "What FluentKey learned" panel surface.
+
 ### 8.5 Privacy
 - API calls still go directly to the chosen provider; no FluentKey
   backend.
 - Mistake Log is local. Document this clearly in onboarding.
 - "Clear all data" in Settings is always available regardless of
   toggle state.
+
+The v2.0 first-launch onboarding flow (window, step sequence, copy,
+opt-in placement) is sealed in
+`design-playground/ONBOARDING-SPEC.md`.
 
 ### 8.6 Backwards compatibility
 - v2 must not break v1 users who don't enable any learning feature.
@@ -543,10 +584,13 @@ Still open:
    add an opt-in iCloud-only sync of `mistakes.db`?
 4. **§10.7 — Practice Mode entry point.** Decided "dedicated
    window," but still: separate hotkey, menu-bar item, or both?
-5. **§10.8 — F1 + F2 alignment session.** The lazy F1 vs.
-   panel-render F2 split has a trade-off (chip render adds 200–400ms
-   parallel; explanation costs nothing until clicked). Designer +
-   engineer joint review proposed before v2.0 sprint locks.
+5. ~~**§10.8 — F1 + F2 alignment session.**~~ **Closed in v0.3.2.**
+   Original 4-item agenda fully resolved through three sealed specs
+   (`PHASE1-SPEC.md`, `CHIP-SYSTEM-SPEC.md` v1.1,
+   `F1-EXPLANATION-TOOLTIP-SPEC.md` v1.1) and a designer-engineer
+   mini-sync. Fade-in animation values sealed in chip-spec §3 ("F2
+   EOS or 120 ms after main stream EOS, whichever later, 120 ms
+   ease-out fade; reduced-motion: instant"). No joint session needed.
 
 ## 11. Phasing summary
 
@@ -571,8 +615,8 @@ engage with v2.1.
    §10.2 pricing, §10.5 sync, §10.7 Practice Mode entry).
 2. **Lock v2.0 scope** based on those decisions. F8 stays gated on
    §10.1.
-3. **F1/F2 alignment session** (designer + engineer + PM, §10.8) —
-   review the lazy/parallel split before implementation.
+3. ~~F1/F2 alignment session~~ — closed in v0.3.2; values sealed in
+   chip-spec §3 and F1 spec.
 4. **Open the v2.0 design sprint:** designer's six follow-on tasks
    (Mistake Log wireframe, F1 tooltip, category chip system, Settings
    redesign, F4 empty/sparse states, v2 onboarding flow).
@@ -775,7 +819,101 @@ implementation. Captured as new open question §10.8.
 
 ### A.3. PM revisions log
 
-**v0.3.1 (this revision, 2026-04-29):** patched two technical
+**v0.3.4 (this revision, 2026-04-29):** registered the sealed
+Settings (#17) and Onboarding (#18) specs, completing the v2.0
+design backlog.
+- **§8.4 Settings cross-reference.** Added one-line link to
+  `design-playground/SETTINGS-SPEC.md` (Settings window layout,
+  Logging / Learning features grouping, per-feature disabled-state
+  copy, "What FluentKey learned" panel surface).
+- **§8.5 Onboarding cross-reference.** Added one-line link to
+  `design-playground/ONBOARDING-SPEC.md` (first-launch flow, step
+  sequence, opt-in placement). Anchored at §8.5 because the v2.0
+  PRD body has no dedicated onboarding section — Privacy already
+  references onboarding for the local-storage disclosure, so the
+  spec link sits naturally there.
+- Out-of-band spec patches noted: F1 spec §11 added F1-04
+  (`CorrectionContext(mode, style)` typed-key option per engineer);
+  Mistake Log spec §6.2 closed chip / row modifier-click as plain
+  click (v2.0 single-window policy; chip-spec §10.3 deferred item
+  resolved). No PRD impact.
+- **§8.2 F2 storage on re-fetch (one-line clarification).** Added a
+  sentence to the "Re-fetch on preset / mode change" paragraph
+  spelling out that prior `correction_categories` rows for the
+  `correction_id` are deleted and replaced atomically within the
+  same write transaction; the parent `corrections` row is unchanged.
+  Disambiguates against an early engineer comment that read like a
+  column-overwrite model — confirmed by engineer to be a misstatement;
+  PRD §8.1 junction-table schema is the sealed shape. Implementation
+  reader now sees the atomic-replace contract without re-deriving it.
+- **Mistake Log spec §10.2 schema realignment** (designer-side
+  follow-on, no PRD body change): designer patched §10.2 from a
+  `corrections.categories TEXT // JSON-encoded` shape to PRD §8.1's
+  sealed `correction_categories(correction_id, category)` junction
+  table. Atomic-replace cross-ref to PRD §8.2 added; field name
+  `created_at` → `timestamp` aligned (with a "same semantics"
+  carry-over note for future readers); `explanation_json` rephrased
+  as implementation-level. Restores PRD ↔ Mistake-Log-spec
+  consistency. Caught by designer after the §8.2 clarification went
+  in. Logged out-of-band per the established pattern.
+v2.0 design backlog now: 4 of 5 sealed (#14 chip system, #15 F1
+tooltip, #16 Mistake Log, #17 Settings, #18 Onboarding); #13 AppIcon
+v2 awaits user A/B pick. PRD ↔ 5-spec tree fully aligned.
+
+**v0.3.3 (2026-04-29):** registered the sealed F3
+Mistake Log spec.
+- **§6 F3 Access UI cross-reference.** Added one-line link to
+  `design-playground/MISTAKE-LOG-SPEC.md` (750-line spec covering
+  three-pane layout, day-grouping, source-app affordance, detail
+  pane composition, empty/loading/error states, dark mode, keyboard
+  model). Layout details now SOT in spec; PRD body keeps design
+  intent.
+- Verified PRD §6 F3 search ↔ spec §4 baseline-vs-fuzzy split
+  consistent (PRD already names search as a follow-on task).
+- Verified PRD §8.4 per-feature toggles ↔ spec §8.2 (logging-off
+  state) + §11 (sidebar dimmed) consistent.
+No scope changes; no open questions opened or closed at PRD level.
+Spec §12 has two designer-side open items (F1 cache prefix lookup,
+`explanation_json` schema) — both engineer-facing; PRD update
+deferred until those resolve.
+
+**v0.3.2 (2026-04-29):** integrated three sealed
+design specs and one designer decision from the v2.0 design sprint.
+- **§6 F2 chip row.** Reworded "small dot-separated row" to "small
+  chip row, max 2, dot-separated (`·`)" with cross-reference to
+  `design-playground/CHIP-SYSTEM-SPEC.md` as the SOT for chip tokens
+  / placement / timing / a11y. PRD body now states design intent;
+  implementation detail lives in chip-spec.
+- **§6 F2 + §8.2 re-fetch on preset / mode change.** Added: F2
+  re-fires when the user changes preset or mode mid-result, since
+  rewrites can shift the category mix (concise removes redundancy,
+  formal introduces register, etc.). Stream lifecycle gates F2 the
+  same as F1 markers; ViewModel models pending vs ready chips
+  distinctly. Closes the open item raised by engineer in chip
+  timing sync.
+- **§8.2 F2 visual deadline.** Added: F2 results must arrive within
+  300 ms post-EOS to render on the panel; later results may persist
+  to the Mistake Log row but are dropped from panel UI. The visual
+  deadline (300 ms) is distinct from the F2 wall-clock timeout
+  (~50 % of main); both are intentional and serve different goals.
+- **§10.8 closed.** Original alignment-session agenda (4 items)
+  fully resolved through three sealed specs (`PHASE1-SPEC.md`,
+  `CHIP-SYSTEM-SPEC.md` v1.1, `F1-EXPLANATION-TOOLTIP-SPEC.md` v1.1)
+  and a designer-engineer mini-sync. Fade-in animation values are
+  sealed in chip-spec §3 ("F2 EOS or 120 ms after main stream EOS,
+  whichever later, 120 ms ease-out; reduced-motion: instant"). §12
+  next-steps item 3 stricken.
+- **§8.2 F1 failure-mode parity.** Added cross-reference to
+  `F1-EXPLANATION-TOOLTIP-SPEC.md` §6: F1 lazy fetch follows the
+  same scoped/silent/retriable failure-mode contract as F2, with
+  its own wall-clock timeout (~50 % of main, same fraction as F2).
+  Sourced from F1 spec v1.1 boost (designer added §6 "Failure-mode
+  parity with F2" subsection and §3 "Marker vs F2 chip —
+  discrimination" table answering §10.8 item #2 in spec form).
+No scope changes; no open questions opened; one open item closed
+(F2 re-fetch on preset/mode change).
+
+**v0.3.1 (2026-04-29):** patched two technical
 clarifications surfaced in engineer follow-up review of v0.3.
 - **§8.1 WAL crash-path.** v0.3 said "checkpoint on app quit" but
   did not address what happens on crash / force-quit, when
