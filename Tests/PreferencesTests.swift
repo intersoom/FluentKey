@@ -42,4 +42,23 @@ final class PreferencesTests: XCTestCase {
         let reloaded = Preferences(defaults: defaults)
         XCTAssertEqual(reloaded.model, "gpt-4o")
     }
+
+    func test_defaultLastStyle_isCasual() {
+        XCTAssertEqual(prefs.lastStyle, .casual)
+    }
+
+    func test_setLastStyle_persistsAcrossInstances() {
+        prefs.lastStyle = .formal
+        let reloaded = Preferences(defaults: defaults)
+        XCTAssertEqual(reloaded.lastStyle, .formal)
+
+        prefs.lastStyle = .concise
+        let reloadedAgain = Preferences(defaults: defaults)
+        XCTAssertEqual(reloadedAgain.lastStyle, .concise)
+    }
+
+    func test_unknownStoredStyle_fallsBackToDefault() {
+        defaults.set("garbage", forKey: "lastStyle")
+        XCTAssertEqual(prefs.lastStyle, .casual)
+    }
 }

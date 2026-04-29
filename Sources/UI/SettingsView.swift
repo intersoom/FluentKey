@@ -37,7 +37,7 @@ final class SettingsViewModel: ObservableObject {
         defer { isTesting = false }
         let service = OpenAICorrectionService(apiKey: apiKey, model: model)
         do {
-            _ = try await service.correct("hello", mode: .polish)
+            _ = try await service.correct("hello", mode: .polish, style: .default)
             testMessage = "API key works."
         } catch CorrectionError.invalidAPIKey {
             testMessage = "Invalid API key."

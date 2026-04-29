@@ -13,6 +13,29 @@ final class CorrectionCoordinator {
 
     private var currentTask: Task<Void, Never>?
     private var lastTrigger: Date = .distantPast
+    private var activeViewModel: CorrectionPanelViewModel?
+    private var activeText: String?
+    private var activeMode: CorrectionMode?
+
+    /// Whether the Edit > Style submenu should accept a switch right now.
+    /// Mirrors the panel-side gate: panel must be visible, mode must be polish,
+    /// and the request must not be in-flight.
+    var canSwitchStyle: Bool {
+        guard let viewModel = activeViewModel else { return false }
+        return viewModel.mode == .polish && !viewModel.isBusy
+    }
+
+    /// Currently active style, if a panel is showing. Used by the Edit menu
+    /// to render the checkmark next to the active item.
+    var activeStyle: CorrectionStyle? {
+        activeViewModel?.style
+    }
+
+    /// External entry point for the Edit > Style menu items. Routes through the
+    /// same path as the in-panel preset toggle so behavior stays identical.
+    func requestStyleChange(_ newStyle: CorrectionStyle) {
+        handleStyleChange(newStyle)
+    }
 
     init(
         selectionReader: SelectionReading,
@@ -78,9 +101,11 @@ final class CorrectionCoordinator {
 
         let text = info.text
         let mode: CorrectionMode = LanguageDetector.detect(text) == .korean ? .translate : .polish
-        let service = OpenAICorrectionService(apiKey: apiKey, model: preferences.model)
+        let style = preferences.lastStyle
 
         let viewModel = CorrectionPanelViewModel(
+            style: style,
+            mode: mode,
             onReplace: { [weak self] result in
                 self?.panelController.close()
                 Task { await self?.replace(with: result) }
@@ -90,29 +115,101 @@ final class CorrectionCoordinator {
                 NSPasteboard.general.setString(result.corrected, forType: .string)
                 self?.panelController.close()
             },
-            onCancel: { [weak self] in self?.panelController.close() },
+            onCancel: { [weak self] in
+                self?.currentTask?.cancel()
+                self?.panelController.close()
+            },
             onRetry: { [weak self] in
                 self?.panelController.close()
                 self?.trigger()
+            },
+            onStyleChange: { [weak self] newStyle in
+                self?.handleStyleChange(newStyle)
             }
         )
 
-        panelController.show(viewModel: viewModel, anchor: info.rect)
+        activeViewModel = viewModel
+        activeText = text
+        activeMode = mode
 
+        panelController.show(viewModel: viewModel, anchor: info.rect)
+        await runCorrection(
+            text: text, mode: mode, style: style, apiKey: apiKey,
+            viewModel: viewModel, isRestream: false
+        )
+    }
+
+    private func handleStyleChange(_ newStyle: CorrectionStyle) {
+        guard
+            let viewModel = activeViewModel,
+            let text = activeText,
+            let mode = activeMode,
+            let apiKey = try? secureStore.string(for: apiKeyKey),
+            !apiKey.isEmpty
+        else { return }
+
+        // No-op if the user picked the currently-active preset.
+        guard newStyle != viewModel.style else { return }
+
+        preferences.lastStyle = newStyle
+        viewModel.style = newStyle
+
+        // From `ready`: enter `restreaming` with the prior corrected text as ghost.
+        // From any other state we should not be invoked (shortcuts gated, pills disabled).
+        if case .ready(let prior) = viewModel.state {
+            viewModel.state = .restreaming(prevCorrected: prior.corrected, partial: "")
+        } else {
+            viewModel.state = .loading
+        }
+
+        currentTask?.cancel()
+        currentTask = Task { [weak self] in
+            await self?.runCorrection(
+                text: text, mode: mode, style: newStyle, apiKey: apiKey,
+                viewModel: viewModel, isRestream: true
+            )
+        }
+    }
+
+    private func runCorrection(
+        text: String,
+        mode: CorrectionMode,
+        style: CorrectionStyle,
+        apiKey: String,
+        viewModel: CorrectionPanelViewModel,
+        isRestream: Bool
+    ) async {
+        let service = OpenAICorrectionService(apiKey: apiKey, model: preferences.model)
+        let stream = service.correctStream(text, mode: mode, style: style)
         do {
-            let result = try await service.correct(text, mode: mode)
-            if result.corrected == result.original {
-                showHUD("Already fluent")
-                panelController.close()
-                return
+            for try await event in stream {
+                if Task.isCancelled { return }
+                switch event {
+                case .partial(let partial):
+                    if isRestream, case .restreaming(let prev, _) = viewModel.state {
+                        viewModel.state = .restreaming(prevCorrected: prev, partial: partial)
+                    } else {
+                        viewModel.state = .streaming(partial: partial)
+                    }
+                case .completed(let result):
+                    if !isRestream && result.corrected == result.original {
+                        showHUD("Already fluent")
+                        panelController.close()
+                        return
+                    }
+                    viewModel.state = .ready(result)
+                }
             }
-            viewModel.state = .ready(result)
+        } catch CorrectionError.cancelled {
+            return
         } catch CorrectionError.invalidAPIKey {
             viewModel.state = .failed("Invalid API key. Open Settings to fix.")
         } catch CorrectionError.rateLimited {
             viewModel.state = .failed("Rate limited. Try again shortly.")
         } catch CorrectionError.network(let msg) {
             viewModel.state = .failed("Network error: \(msg)")
+        } catch CorrectionError.emptyResponse {
+            viewModel.state = .failed("Empty response from server.")
         } catch {
             viewModel.state = .failed("Failed: \(error)")
         }

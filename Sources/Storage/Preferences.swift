@@ -18,6 +18,7 @@ final class Preferences {
     private enum Keys {
         static let hotkey = "hotkey"
         static let model = "model"
+        static let lastStyle = "lastStyle"
     }
 
     static let defaultHotkey = HotKeyBinding(
@@ -49,5 +50,16 @@ final class Preferences {
     var model: String {
         get { defaults.string(forKey: Keys.model) ?? Self.defaultModel }
         set { defaults.set(newValue, forKey: Keys.model) }
+    }
+
+    var lastStyle: CorrectionStyle {
+        get {
+            guard
+                let raw = defaults.string(forKey: Keys.lastStyle),
+                let decoded = CorrectionStyle(rawValue: raw)
+            else { return .default }
+            return decoded
+        }
+        set { defaults.set(newValue.rawValue, forKey: Keys.lastStyle) }
     }
 }

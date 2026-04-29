@@ -43,10 +43,11 @@ final class OpenAICorrectionServiceTests: XCTestCase {
         }
 
         let service = OpenAICorrectionService(apiKey: "test-key", model: "gpt-4o-mini", session: session)
-        let result = try await service.correct("I want go home", mode: .polish)
+        let result = try await service.correct("I want go home", mode: .polish, style: .casual)
         XCTAssertEqual(result.original, "I want go home")
         XCTAssertEqual(result.corrected, "I want to go home")
         XCTAssertEqual(result.mode, .polish)
+        XCTAssertEqual(result.style, .casual)
     }
 
     func test_translate_usesTranslatePrompt() async throws {
@@ -64,9 +65,10 @@ final class OpenAICorrectionServiceTests: XCTestCase {
             return (response, payload)
         }
         let service = OpenAICorrectionService(apiKey: "test-key", model: "gpt-4o-mini", session: session)
-        let result = try await service.correct("집에 가고 싶어", mode: .translate)
+        let result = try await service.correct("집에 가고 싶어", mode: .translate, style: .casual)
         XCTAssertEqual(result.corrected, "I want to go home")
         XCTAssertEqual(result.mode, .translate)
+        XCTAssertEqual(result.style, .casual)
     }
 
     func test_401_throwsInvalidAPIKey() async {
@@ -76,7 +78,7 @@ final class OpenAICorrectionServiceTests: XCTestCase {
         }
         let service = OpenAICorrectionService(apiKey: "bad", model: "gpt-4o-mini", session: session)
         do {
-            _ = try await service.correct("hi", mode: .polish)
+            _ = try await service.correct("hi", mode: .polish, style: .casual)
             XCTFail("expected invalidAPIKey")
         } catch let error as CorrectionError {
             XCTAssertEqual(error, .invalidAPIKey)
@@ -92,7 +94,7 @@ final class OpenAICorrectionServiceTests: XCTestCase {
         }
         let service = OpenAICorrectionService(apiKey: "k", model: "gpt-4o-mini", session: session)
         do {
-            _ = try await service.correct("hi", mode: .polish)
+            _ = try await service.correct("hi", mode: .polish, style: .casual)
             XCTFail("expected rateLimited")
         } catch let error as CorrectionError {
             XCTAssertEqual(error, .rateLimited)
@@ -108,7 +110,7 @@ final class OpenAICorrectionServiceTests: XCTestCase {
         }
         let service = OpenAICorrectionService(apiKey: "k", model: "gpt-4o-mini", session: session)
         do {
-            _ = try await service.correct("hi", mode: .polish)
+            _ = try await service.correct("hi", mode: .polish, style: .casual)
             XCTFail("expected server")
         } catch CorrectionError.server(let code, _) {
             XCTAssertEqual(code, 500)
@@ -124,7 +126,7 @@ final class OpenAICorrectionServiceTests: XCTestCase {
         }
         let service = OpenAICorrectionService(apiKey: "k", model: "gpt-4o-mini", session: session)
         do {
-            _ = try await service.correct("hi", mode: .polish)
+            _ = try await service.correct("hi", mode: .polish, style: .casual)
             XCTFail("expected emptyResponse")
         } catch let error as CorrectionError {
             XCTAssertEqual(error, .emptyResponse)
@@ -142,8 +144,57 @@ final class OpenAICorrectionServiceTests: XCTestCase {
             return (response, payload)
         }
         let service = OpenAICorrectionService(apiKey: "k", model: "gpt-4o-mini", session: session)
-        let result = try await service.correct("I want go home", mode: .polish)
+        let result = try await service.correct("I want go home", mode: .polish, style: .casual)
         XCTAssertEqual(result.corrected, "I want to go home")
+    }
+
+    // MARK: - Style branching
+
+    func test_casualStyle_promptIncludesContractionGuidance() async throws {
+        let prompt = try await capturePrompt(mode: .polish, style: .casual)
+        XCTAssertTrue(prompt.contains("Casual chat tone"))
+        XCTAssertTrue(prompt.contains("contractions"))
+    }
+
+    func test_formalStyle_promptIncludesFormalGuidance() async throws {
+        let prompt = try await capturePrompt(mode: .polish, style: .formal)
+        XCTAssertTrue(prompt.contains("Formal register"))
+        XCTAssertTrue(prompt.contains("Avoid contractions"))
+    }
+
+    func test_conciseStyle_promptIncludesConciseGuidance() async throws {
+        let prompt = try await capturePrompt(mode: .polish, style: .concise)
+        XCTAssertTrue(prompt.contains("Concise"))
+        XCTAssertTrue(prompt.contains("shorter"))
+    }
+
+    func test_styleIsRoundTrippedOnResult() async throws {
+        MockURLProtocol.handler = { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let payload = #"{"choices":[{"message":{"content":"ok"}}]}"#.data(using: .utf8)!
+            return (response, payload)
+        }
+        let service = OpenAICorrectionService(apiKey: "k", model: "gpt-4o-mini", session: session)
+        let result = try await service.correct("hi", mode: .polish, style: .formal)
+        XCTAssertEqual(result.style, .formal)
+    }
+
+    // MARK: - Helpers
+
+    private func capturePrompt(mode: CorrectionMode, style: CorrectionStyle) async throws -> String {
+        var captured: String = ""
+        MockURLProtocol.handler = { request in
+            let body = try XCTUnwrap(request.bodyStreamData())
+            let json = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            let messages = try XCTUnwrap(json["messages"] as? [[String: Any]])
+            captured = try XCTUnwrap(messages[0]["content"] as? String)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            let payload = #"{"choices":[{"message":{"content":"ok"}}]}"#.data(using: .utf8)!
+            return (response, payload)
+        }
+        let service = OpenAICorrectionService(apiKey: "k", model: "gpt-4o-mini", session: session)
+        _ = try await service.correct("sample input", mode: mode, style: style)
+        return captured
     }
 }
 
