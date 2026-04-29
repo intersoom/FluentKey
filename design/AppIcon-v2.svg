@@ -52,49 +52,41 @@
     </filter>
 
     <!-- ============================================================== -->
-    <!-- Front chevron gradient: violet → cyan, top-left → bottom-right. -->
-    <!-- This is the dominant FluentKey hue family.                      -->
+    <!-- Glyph gradient: violet → blue → cyan, top-left → bottom-right.  -->
+    <!-- Dominant FluentKey hue family.                                  -->
     <!-- ============================================================== -->
-    <linearGradient id="frontGradient" x1="0.18" y1="0.10" x2="0.82" y2="0.90">
+    <linearGradient id="glyphGradient" x1="0.10" y1="0.05" x2="0.92" y2="0.95">
       <stop offset="0%" stop-color="#7B61FF"/>
-      <stop offset="50%" stop-color="#3D7BFF"/>
+      <stop offset="55%" stop-color="#3D7BFF"/>
       <stop offset="100%" stop-color="#22B8FF"/>
     </linearGradient>
 
-    <!-- Rear chevron gradient: same family but lighter, lower contrast.  -->
-    <!-- The rear chevron sits behind, slightly smaller, no 3D bevel.    -->
-    <linearGradient id="rearGradient" x1="0.18" y1="0.10" x2="0.82" y2="0.90">
-      <stop offset="0%" stop-color="#A38FFF"/>
-      <stop offset="50%" stop-color="#7AA6FF"/>
-      <stop offset="100%" stop-color="#7CD3FF"/>
-    </linearGradient>
-
-    <!-- Top sheen of the front chevron — glossy 3D highlight. -->
-    <linearGradient id="frontSheen" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.50"/>
+    <!-- Top sheen of the glyph — glossy 3D highlight. -->
+    <linearGradient id="glyphSheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/>
       <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
     </linearGradient>
 
-    <!-- Bottom shade of the front chevron — settles it onto surface. -->
-    <linearGradient id="frontBottomShade" x1="0" y1="0.5" x2="0" y2="1">
+    <!-- Bottom shade of the glyph — settles it onto surface. -->
+    <linearGradient id="glyphBottomShade" x1="0" y1="0.5" x2="0" y2="1">
       <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
-      <stop offset="100%" stop-color="#1A2A6B" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#1A2A6B" stop-opacity="0.30"/>
     </linearGradient>
 
-    <!-- Drop shadow beneath the front chevron (inside squircle). -->
-    <filter id="chevronShadow" x="-15%" y="-15%" width="130%" height="135%">
+    <!-- Drop shadow beneath the glyph (inside squircle). -->
+    <filter id="glyphShadow" x="-20%" y="-20%" width="140%" height="140%">
       <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
-      <feOffset dx="0" dy="16"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.32"/></feComponentTransfer>
+      <feOffset dx="0" dy="18"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.34"/></feComponentTransfer>
       <feMerge>
         <feMergeNode/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
 
-    <!-- Soft blur for the bevel highlight on the chevron leading edge. -->
-    <filter id="softBlur" x="-5%" y="-5%" width="110%" height="110%">
-      <feGaussianBlur stdDeviation="3"/>
+    <!-- Soft blur for the bevel highlight along the leading edge. -->
+    <filter id="softBlur" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="4"/>
     </filter>
 
     <!-- ============================================================== -->
@@ -108,32 +100,30 @@
     <path id="bodyShape" d="M 924.00 512.00 L 923.97 593.59 L 923.90 619.65 L 923.77 638.60 L 923.60 654.01 L 923.37 667.24 L 923.10 678.95 L 922.77 689.52 L 922.39 699.21 L 921.96 708.17 L 921.48 716.53 L 920.96 724.39 L 920.37 731.81 L 919.74 738.85 L 919.06 745.54 L 918.33 751.94 L 917.54 758.06 L 916.70 763.93 L 915.81 769.57 L 914.87 775.00 L 913.88 780.24 L 912.83 785.29 L 911.73 790.18 L 910.57 794.91 L 909.36 799.49 L 908.10 803.93 L 906.79 808.23 L 905.41 812.41 L 903.99 816.47 L 902.50 820.41 L 900.96 824.24 L 899.37 827.96 L 897.71 831.58 L 896.00 835.10 L 894.23 838.53 L 892.40 841.86 L 890.51 845.11 L 888.56 848.27 L 886.55 851.34 L 884.48 854.33 L 882.34 857.24 L 880.14 860.08 L 877.87 862.83 L 875.54 865.52 L 873.14 868.13 L 870.67 870.67 L 868.13 873.14 L 865.52 875.54 L 862.83 877.87 L 860.08 880.14 L 857.24 882.34 L 854.33 884.48 L 851.34 886.55 L 848.27 888.56 L 845.11 890.51 L 841.86 892.40 L 838.53 894.23 L 835.10 896.00 L 831.58 897.71 L 827.96 899.37 L 824.24 900.96 L 820.41 902.50 L 816.47 903.99 L 812.41 905.41 L 808.23 906.79 L 803.93 908.10 L 799.49 909.36 L 794.91 910.57 L 790.18 911.73 L 785.29 912.83 L 780.24 913.88 L 775.00 914.87 L 769.57 915.81 L 763.93 916.70 L 758.06 917.54 L 751.94 918.33 L 745.54 919.06 L 738.85 919.74 L 731.81 920.37 L 724.39 920.96 L 716.53 921.48 L 708.17 921.96 L 699.21 922.39 L 689.52 922.77 L 678.95 923.10 L 667.24 923.37 L 654.01 923.60 L 638.60 923.77 L 619.65 923.90 L 593.59 923.97 L 512.00 924.00 L 430.41 923.97 L 404.35 923.90 L 385.40 923.77 L 369.99 923.60 L 356.76 923.37 L 345.05 923.10 L 334.48 922.77 L 324.79 922.39 L 315.83 921.96 L 307.47 921.48 L 299.61 920.96 L 292.19 920.37 L 285.15 919.74 L 278.46 919.06 L 272.06 918.33 L 265.94 917.54 L 260.07 916.70 L 254.43 915.81 L 249.00 914.87 L 243.76 913.88 L 238.71 912.83 L 233.82 911.73 L 229.09 910.57 L 224.51 909.36 L 220.07 908.10 L 215.77 906.79 L 211.59 905.41 L 207.53 903.99 L 203.59 902.50 L 199.76 900.96 L 196.04 899.37 L 192.42 897.71 L 188.90 896.00 L 185.47 894.23 L 182.14 892.40 L 178.89 890.51 L 175.73 888.56 L 172.66 886.55 L 169.67 884.48 L 166.76 882.34 L 163.92 880.14 L 161.17 877.87 L 158.48 875.54 L 155.87 873.14 L 153.33 870.67 L 150.86 868.13 L 148.46 865.52 L 146.13 862.83 L 143.86 860.08 L 141.66 857.24 L 139.52 854.33 L 137.45 851.34 L 135.44 848.27 L 133.49 845.11 L 131.60 841.86 L 129.77 838.53 L 128.00 835.10 L 126.29 831.58 L 124.63 827.96 L 123.04 824.24 L 121.50 820.41 L 120.01 816.47 L 118.59 812.41 L 117.21 808.23 L 115.90 803.93 L 114.64 799.49 L 113.43 794.91 L 112.27 790.18 L 111.17 785.29 L 110.12 780.24 L 109.13 775.00 L 108.19 769.57 L 107.30 763.93 L 106.46 758.06 L 105.67 751.94 L 104.94 745.54 L 104.26 738.85 L 103.63 731.81 L 103.04 724.39 L 102.52 716.53 L 102.04 708.17 L 101.61 699.21 L 101.23 689.52 L 100.90 678.95 L 100.63 667.24 L 100.40 654.01 L 100.23 638.60 L 100.10 619.65 L 100.03 593.59 L 100.00 512.00 L 100.03 430.41 L 100.10 404.35 L 100.23 385.40 L 100.40 369.99 L 100.63 356.76 L 100.90 345.05 L 101.23 334.48 L 101.61 324.79 L 102.04 315.83 L 102.52 307.47 L 103.04 299.61 L 103.63 292.19 L 104.26 285.15 L 104.94 278.46 L 105.67 272.06 L 106.46 265.94 L 107.30 260.07 L 108.19 254.43 L 109.13 249.00 L 110.12 243.76 L 111.17 238.71 L 112.27 233.82 L 113.43 229.09 L 114.64 224.51 L 115.90 220.07 L 117.21 215.77 L 118.59 211.59 L 120.01 207.53 L 121.50 203.59 L 123.04 199.76 L 124.63 196.04 L 126.29 192.42 L 128.00 188.90 L 129.77 185.47 L 131.60 182.14 L 133.49 178.89 L 135.44 175.73 L 137.45 172.66 L 139.52 169.67 L 141.66 166.76 L 143.86 163.92 L 146.13 161.17 L 148.46 158.48 L 150.86 155.87 L 153.33 153.33 L 155.87 150.86 L 158.48 148.46 L 161.17 146.13 L 163.92 143.86 L 166.76 141.66 L 169.67 139.52 L 172.66 137.45 L 175.73 135.44 L 178.89 133.49 L 182.14 131.60 L 185.47 129.77 L 188.90 128.00 L 192.42 126.29 L 196.04 124.63 L 199.76 123.04 L 203.59 121.50 L 207.53 120.01 L 211.59 118.59 L 215.77 117.21 L 220.07 115.90 L 224.51 114.64 L 229.09 113.43 L 233.82 112.27 L 238.71 111.17 L 243.76 110.12 L 249.00 109.13 L 254.43 108.19 L 260.07 107.30 L 265.94 106.46 L 272.06 105.67 L 278.46 104.94 L 285.15 104.26 L 292.19 103.63 L 299.61 103.04 L 307.47 102.52 L 315.83 102.04 L 324.79 101.61 L 334.48 101.23 L 345.05 100.90 L 356.76 100.63 L 369.99 100.40 L 385.40 100.23 L 404.35 100.10 L 430.41 100.03 L 512.00 100.00 L 593.59 100.03 L 619.65 100.10 L 638.60 100.23 L 654.01 100.40 L 667.24 100.63 L 678.95 100.90 L 689.52 101.23 L 699.21 101.61 L 708.17 102.04 L 716.53 102.52 L 724.39 103.04 L 731.81 103.63 L 738.85 104.26 L 745.54 104.94 L 751.94 105.67 L 758.06 106.46 L 763.93 107.30 L 769.57 108.19 L 775.00 109.13 L 780.24 110.12 L 785.29 111.17 L 790.18 112.27 L 794.91 113.43 L 799.49 114.64 L 803.93 115.90 L 808.23 117.21 L 812.41 118.59 L 816.47 120.01 L 820.41 121.50 L 824.24 123.04 L 827.96 124.63 L 831.58 126.29 L 835.10 128.00 L 838.53 129.77 L 841.86 131.60 L 845.11 133.49 L 848.27 135.44 L 851.34 137.45 L 854.33 139.52 L 857.24 141.66 L 860.08 143.86 L 862.83 146.13 L 865.52 148.46 L 868.13 150.86 L 870.67 153.33 L 873.14 155.87 L 875.54 158.48 L 877.87 161.17 L 880.14 163.92 L 882.34 166.76 L 884.48 169.67 L 886.55 172.66 L 888.56 175.73 L 890.51 178.89 L 892.40 182.14 L 894.23 185.47 L 896.00 188.90 L 897.71 192.42 L 899.37 196.04 L 900.96 199.76 L 902.50 203.59 L 903.99 207.53 L 905.41 211.59 L 906.79 215.77 L 908.10 220.07 L 909.36 224.51 L 910.57 229.09 L 911.73 233.82 L 912.83 238.71 L 913.88 243.76 L 914.87 249.00 L 915.81 254.43 L 916.70 260.07 L 917.54 265.94 L 918.33 272.06 L 919.06 278.46 L 919.74 285.15 L 920.37 292.19 L 920.96 299.61 L 921.48 307.47 L 921.96 315.83 L 922.39 324.79 L 922.77 334.48 L 923.10 345.05 L 923.37 356.76 L 923.60 369.99 L 923.77 385.40 L 923.90 404.35 L 923.97 430.41 Z"/>
 
     <!-- ============================================================== -->
-    <!-- Front chevron path: a soft-curved forward chevron (>) with     -->
-    <!-- rounded ends. Stroke-style geometry, drawn as a closed path.   -->
-    <!--                                                                 -->
-    <!-- Built from two arcs:                                           -->
-    <!--   Outer edge (top of stroke) — gentle inverted-V curve          -->
-    <!--   Inner edge (bottom of stroke) — same curve, stroke-thick lower -->
-    <!-- Anchor points (icon-canvas coords, 1024x1024):                 -->
-    <!--   Left tip:   (300, 340)                                       -->
-    <!--   Right tip:  (300, 720)                                       -->
-    <!--   Apex:       (744, 530)                                       -->
-    <!-- Stroke thickness: ~120pt at apex, slightly thinner at tips      -->
-    <!-- (rounded caps preserve the brush-stroke feel).                 -->
+    <!-- Glyph path: a single bold "fluent check" mark.                  -->
+    <!--   Short arm: lower-left, rises into the vertex.                 -->
+    <!--   Long arm: vertex sweeps up and forward to upper-right tip.    -->
+    <!-- Drawn as a closed thick-stroke shape (rounded ends, asymmetric). -->
+    <!--                                                                  -->
+    <!-- Anchor points (icon-canvas coords, 1024x1024):                  -->
+    <!--   Short-arm tip (start):  (280, 510)                            -->
+    <!--   Vertex (bottom-of-V):   (440, 720)                            -->
+    <!--   Long-arm tip:           (820, 305)                            -->
+    <!-- Stroke thickness: ~150pt at vertex, ~130pt elsewhere.           -->
     <!-- ============================================================== -->
-    <path id="frontChevron" d="
-      M 308 290
-      Q 270 320, 320 360
-      L 700 522
-      Q 730 535, 700 548
-      L 320 710
-      Q 270 750, 308 780
-      Q 350 802, 410 770
-      L 770 580
-      Q 820 552, 820 530
-      Q 820 508, 770 480
-      L 410 300
-      Q 350 268, 308 290
+    <path id="glyph" d="
+      M 232 478
+      Q 200 504, 232 542
+      L 386 730
+      Q 420 768, 470 768
+      Q 520 768, 552 720
+      L 880 326
+      Q 916 286, 880 252
+      Q 850 224, 808 252
+      L 472 596
+      Q 460 608, 446 596
+      L 318 460
+      Q 280 432, 232 478
       Z
     "/>
   </defs>
@@ -153,25 +143,21 @@
     <!-- 2a. Ambient violet wash at top-left. -->
     <rect x="100" y="100" width="824" height="824" fill="url(#ambientWash)"/>
 
-    <!-- 2b. Rear chevron — recessed echo, slightly smaller and offset   -->
-    <!--     left, lighter gradient. Conveys "two passes / refinement"   -->
-    <!--     without crowding the front shape.                           -->
-    <g transform="translate(-90, 0) scale(0.92) translate(40, 42)" opacity="0.55">
-      <use href="#frontChevron" fill="url(#rearGradient)"/>
+    <!-- 2b. Glyph — bold gradient mark with sheen + bevel + shadow. -->
+    <g filter="url(#glyphShadow)">
+      <use href="#glyph" fill="url(#glyphGradient)"/>
+      <!-- 3D bevel: bottom shade. -->
+      <use href="#glyph" fill="url(#glyphBottomShade)"/>
+      <!-- 3D bevel: top sheen. -->
+      <use href="#glyph" fill="url(#glyphSheen)"/>
+      <!-- Specular highlight along the long arm's leading edge. -->
+      <ellipse cx="640" cy="445" rx="155" ry="14" fill="#FFFFFF" opacity="0.50"
+               transform="rotate(-50 640 445)" filter="url(#softBlur)"/>
+      <!-- Soft highlight cap on the long-arm tip. -->
+      <ellipse cx="848" cy="295" rx="22" ry="14" fill="#FFFFFF" opacity="0.55" filter="url(#softBlur)"/>
     </g>
 
-    <!-- 2c. Front chevron — bold, gradient, with sheen + bevel.         -->
-    <g filter="url(#chevronShadow)">
-      <use href="#frontChevron" fill="url(#frontGradient)"/>
-      <!-- 3D bevel: bottom shade -->
-      <use href="#frontChevron" fill="url(#frontBottomShade)"/>
-      <!-- 3D bevel: top sheen -->
-      <use href="#frontChevron" fill="url(#frontSheen)"/>
-      <!-- Highlight along the apex (inner leading edge). -->
-      <ellipse cx="775" cy="510" rx="34" ry="9" fill="#FFFFFF" opacity="0.55" filter="url(#softBlur)"/>
-    </g>
-
-    <!-- 2d. Top gloss (signature macOS/iOS sheen). -->
+    <!-- 2c. Top gloss (signature macOS/iOS sheen). -->
     <rect x="100" y="100" width="824" height="380" fill="url(#topGloss)"/>
 
   </g>
