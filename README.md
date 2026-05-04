@@ -74,7 +74,6 @@ After that, FluentKey lives quietly in the menu bar. You only see it when you hi
 - Your API key lives in **macOS Keychain**, encrypted at rest by the OS.
 - Selections are sent **only to OpenAI**, only when you press the hotkey. Nothing is sent in the background.
 - There is **no FluentKey server**. No analytics, no crash reporting, no telemetry.
-- The full v2 privacy contract (per-feature toggles for the upcoming learning features) is in [`docs/prd/`](docs/prd/).
 
 ## Tech stack
 
@@ -94,7 +93,7 @@ After that, FluentKey lives quietly in the menu bar. You only see it when you hi
 | v2.1 — Pattern Insight | design pending | Recurring-mistake detection across the log |
 | v2.2 — Active Practice | design pending | Spaced practice on your own past mistakes |
 
-Sealed design specs for every v2.0 surface live in [`design-playground/`](design-playground/) (Markdown spec + companion `.jsx` reference rendering all states in light + dark).
+The visual and interaction language for every surface (current and planned) is documented in [`DESIGN.md`](DESIGN.md) — tokens, principles, and guardrails.
 
 ## Development
 
@@ -109,10 +108,9 @@ FluentKey/
 │   ├── UI/              # CorrectionPanel, SettingsView
 │   └── Resources/       # Assets, Info.plist
 ├── Tests/               # Unit tests (XCTest)
-├── design-playground/   # Sealed design specs + React reference renderings
 ├── design/              # Icon SVGs and previews
-├── docs/prd/            # Product requirements
 ├── scripts/             # Icon generator, signing setup
+├── DESIGN.md            # Visual + interaction language (tokens, principles, guardrails)
 ├── project.yml          # xcodegen project definition
 └── run.sh               # Build, sign, install, relaunch helper
 ```
@@ -128,7 +126,7 @@ xcodebuild -project FluentKey.xcodeproj -scheme FluentKey \
 
 Issues and pull requests are welcome. Before opening a PR for a non-trivial change, please open an issue first so we can align on direction.
 
-For new features, the v2 PRD in [`docs/prd/`](docs/prd/) is the source of truth on scope and product intent. Sealed design specs in [`design-playground/`](design-playground/) define visual and interaction details — please match them rather than re-deriving the design from prose.
+The visual and interaction language is defined in [`DESIGN.md`](DESIGN.md) — please match its tokens, principles, and guardrails rather than re-deriving the design from prose.
 
 ## License
 
